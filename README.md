@@ -21,10 +21,14 @@ Un sistema avanzado de gestión de notas con OCR, análisis de texto y visualiza
 | ![Editor con encabezados, listas y negrita](docs/demo/05-editor.png) | ![Detalle de una nota](docs/demo/06-detalle.png) |
 | **Clasificación y etiquetas** | **Subida de imágenes y PDF (OCR)** |
 | ![Pestaña de clasificación](docs/demo/07-clasificacion.png) | ![Pantalla de OCR](docs/demo/08-subir.png) |
-| **Modo oscuro** | |
-| ![Modo oscuro](docs/demo/09-modo-oscuro.png) | |
+| **Modo oscuro** | **Mapa conceptual generado con IA** |
+| ![Modo oscuro](docs/demo/09-modo-oscuro.png) | ![Mapa conceptual con temas](docs/demo/10-mapa-conceptual.png) |
+| **Personalización de colores del mapa** | **Clasificación temática con IA** |
+| ![Selector de colores del mapa](docs/demo/11-mapa-colores.png) | ![Distribución de temas detectada por IA](docs/demo/13-clasificacion-ia.png) |
+| **Análisis de texto con IA** | |
+| ![Sentimiento, legibilidad y estadísticas](docs/demo/12-analisis-ia.png) | |
 
-> La demo muestra las funciones que no dependen de servicios externos. El OCR necesita Tesseract o Google Cloud Vision; el resumen y la clasificación con IA descargan modelos de Hugging Face (varios GB de disco y bastante memoria), y los mapas conceptuales usan Neo4j.
+> El video y las primeras capturas muestran las funciones que no dependen de servicios externos. Las capturas de mapas e IA provienen de una ejecución con todos los servicios activos: el OCR necesita Tesseract o Google Cloud Vision, el análisis con IA descarga modelos de Hugging Face (varios GB de disco y bastante memoria) y los mapas conceptuales usan Neo4j.
 
 ---
 
