@@ -8,6 +8,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 import os
 import logging
 import threading
+from collections import Counter
 from flask import current_app
 from datetime import datetime
 from sqlalchemy import desc, func
@@ -594,25 +595,10 @@ def get_note_stats():
         # Filtrar None y crear diccionario
         source_dict = {(source or 'Sin tipo'): count for source, count in source_stats if source is not None}
         
-        # Estadísticas por mes - usando to_char para PostgreSQL en lugar de date_format (MySQL)
-        try:
-            # Para PostgreSQL
-            month_stats = db.session.query(
-                func.to_char(Note.created_at, 'YYYY-MM').label('month'),
-                func.count(Note.id).label('count')
-            ).filter_by(user_id=user_id).group_by('month').order_by('month').all()
-        except Exception as e:
-            logging.error(f"Error con func.to_char: {e}")
-            # Si falla, usar una forma alternativa compatible
-            from sqlalchemy.sql.expression import extract
-            month_stats = db.session.query(
-                (extract('year', Note.created_at).cast(String) + '-' + 
-                 extract('month', Note.created_at).cast(String).concat('00').substr(1,2)
-                ).label('month'),
-                func.count(Note.id).label('count')
-            ).filter_by(user_id=user_id).group_by('month').order_by('month').all()
-        
-        monthly_list = [{'month': month, 'count': count} for month, count in month_stats]
+        # Estadísticas por mes, agrupadas en Python para no depender del motor de BD
+        dates = db.session.query(Note.created_at).filter(Note.user_id == user_id).all()
+        months = Counter(date.strftime('%Y-%m') for (date,) in dates if date)
+        monthly_list = [{'month': month, 'count': count} for month, count in sorted(months.items())]
         
         return jsonify({
             'total': total_notes,

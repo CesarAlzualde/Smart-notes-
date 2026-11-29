@@ -4,6 +4,30 @@ Un sistema avanzado de gestión de notas con OCR, análisis de texto y visualiza
 
 ---
 
+## 🎬 Demostración
+
+![Recorrido por Smart Notes](docs/demo/smart-notes-demo.gif)
+
+▶️ [Ver el video completo en MP4 (1:49)](docs/demo/smart-notes-demo.mp4)
+
+> Todos los datos que aparecen en la demo son de ejemplo.
+
+| Inicio de sesión | Panel principal |
+|---|---|
+| ![Inicio de sesión](docs/demo/01-login.png) | ![Panel principal con estadísticas y etiquetas](docs/demo/02-panel.png) |
+| **Mis notas con etiquetas** | **Búsqueda** |
+| ![Lista de notas](docs/demo/03-notas.png) | ![Búsqueda de notas](docs/demo/04-busqueda.png) |
+| **Editor enriquecido** | **Detalle de la nota** |
+| ![Editor con encabezados, listas y negrita](docs/demo/05-editor.png) | ![Detalle de una nota](docs/demo/06-detalle.png) |
+| **Clasificación y etiquetas** | **Subida de imágenes y PDF (OCR)** |
+| ![Pestaña de clasificación](docs/demo/07-clasificacion.png) | ![Pantalla de OCR](docs/demo/08-subir.png) |
+| **Modo oscuro** | |
+| ![Modo oscuro](docs/demo/09-modo-oscuro.png) | |
+
+> La demo muestra las funciones que no dependen de servicios externos. El OCR necesita Tesseract o Google Cloud Vision; el resumen y la clasificación con IA descargan modelos de Hugging Face (varios GB de disco y bastante memoria), y los mapas conceptuales usan Neo4j.
+
+---
+
 ## 🚀 Características
 
 - 🔐 **Autenticación Segura:** Con JWT (JSON Web Tokens).
@@ -69,12 +93,13 @@ cd Smart-notes-
 
 ### 2. Configurar Variables de Entorno
 
-Crea un archivo `.env` en la raíz del proyecto (puedes copiar `.env.example`). Es crucial para las credenciales de la base de datos y las claves de API.
+Crea un archivo `backend/.env` (nunca lo subas al repositorio). Es crucial para las credenciales de la base de datos y las claves de API.
 
 ```dotenv
 # Ejemplo de .env
 DATABASE_URL=postgresql://user:password@localhost:5432/smartnotes_db
-JWT_SECRET_KEY=tu-clave-super-secreta
+SECRET_KEY=una-clave-larga-y-aleatoria
+JWT_SECRET_KEY=otra-clave-larga-y-aleatoria
 UPLOAD_FOLDER=./uploads
 
 # Credenciales de Neo4j
@@ -82,6 +107,8 @@ NEO4J_URI=bolt://localhost:7687
 NEO4J_USER=neo4j
 NEO4J_PASSWORD=tu-password-de-neo4j
 ```
+
+Genera cada clave con `python -c "import secrets; print(secrets.token_hex(32))"`. En producción (`FLASK_ENV=production`) la aplicación no arranca si faltan `SECRET_KEY` o `JWT_SECRET_KEY`; en desarrollo usa claves temporales.
 
 ### 3. Configuración del Backend (Flask)
 

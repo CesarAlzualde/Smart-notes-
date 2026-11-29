@@ -18,7 +18,8 @@ def init_db_command():
 @click.command('create-admin')
 @with_appcontext
 @click.option('--email', default='admin@example.com', help='Email del administrador')
-@click.option('--password', default='admin123', help='Contraseña del administrador')
+@click.option('--password', prompt=True, hide_input=True, confirmation_prompt=True,
+              help='Contraseña del administrador')
 def create_admin_command(email, password):
     """Crea un usuario administrador."""
     try:

@@ -37,6 +37,13 @@ interface NotesFilters {
 // Exportar las interfaces para que puedan ser importadas por otros módulos
 export type { Note, Tag, Topic, NotesFilters, CreateNoteData, UpdateNoteData };
 
+// El backend devuelve las etiquetas como texto; la interfaz trabaja con objetos { id, name }.
+type RawTag = string | Tag;
+const normalizeNote = <T extends { tags?: RawTag[] }>(note: T): T => ({
+  ...note,
+  tags: (note.tags || []).map((tag, index) => (typeof tag === 'string' ? { id: index + 1, name: tag } : tag)),
+});
+
 export const notesApi = {
   // Mantener getAllNotes para compatibilidad con código existente
   getAllNotes: async (filters?: NotesFilters) => {
@@ -52,7 +59,7 @@ export const notesApi = {
   
   getNote: async (noteId: number) => {
     const response = await apiClient.get(`/api/notes/${noteId}`);
-    return response.data;
+    return normalizeNote(response.data);
   },
   
   // Método para obtener temas
@@ -63,17 +70,17 @@ export const notesApi = {
   
   getNoteById: async (id: number) => {
     const response = await apiClient.get(`/api/notes/${id}`);
-    return response.data;
+    return normalizeNote(response.data);
   },
   
   createNote: async (noteData: CreateNoteData) => {
     const response = await apiClient.post('/api/notes', noteData);
-    return response.data;
+    return normalizeNote(response.data);
   },
   
   updateNote: async (id: number, noteData: UpdateNoteData) => {
     const response = await apiClient.put(`/api/notes/${id}`, noteData);
-    return response.data;
+    return normalizeNote(response.data);
   },
   
   deleteNote: async (id: number) => {

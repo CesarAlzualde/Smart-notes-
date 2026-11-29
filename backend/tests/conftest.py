@@ -4,7 +4,8 @@ Este archivo define los objetos reutilizables para pruebas como la app, cliente 
 """
 import pytest
 from app import create_app
-from app.models import db, User
+from app.extensions import db
+from app.models import User
 import os
 
 @pytest.fixture

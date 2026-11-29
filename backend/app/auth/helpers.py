@@ -52,18 +52,3 @@ def role_required(roles):
         return wrapper
         
     return decorator
-
-
-def generate_recovery_code():
-    """
-    Genera un código aleatorio de 6 caracteres para recuperación de contraseña.
-    
-    Returns:
-        str: Código de recuperación
-    """
-    import random
-    import string
-    
-    # Generar código alfanumérico de 6 caracteres
-    chars = string.ascii_letters + string.digits
-    return ''.join(random.choice(chars) for _ in range(6))

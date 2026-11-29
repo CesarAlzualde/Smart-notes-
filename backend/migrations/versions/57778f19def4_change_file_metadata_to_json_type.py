@@ -22,7 +22,8 @@ def upgrade():
         batch_op.alter_column('file_metadata',
                existing_type=sa.TEXT(),
                type_=sa.JSON(),
-               existing_nullable=True)
+               existing_nullable=True,
+               postgresql_using='file_metadata::json')
 
     # ### end Alembic commands ###
 

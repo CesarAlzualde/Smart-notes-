@@ -11,6 +11,7 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import mermaid from 'mermaid';
 import './RichTextEditor.css';
+import { FaBold, FaCode, FaFileCode, FaHeading, FaItalic, FaLink, FaListOl, FaListUl } from 'react-icons/fa';
 
 // Configuración inicial de Mermaid
 mermaid.initialize({
@@ -163,56 +164,65 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
       
       {editable && (
         <div className="editor-toolbar">
+          {/* type="button": el editor vive dentro de un formulario y no debe enviarlo */}
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleBold().run()}
             className={editor?.isActive('bold') ? 'is-active' : ''}
             title="Negrita"
           >
-            <i className="fas fa-bold"></i>
+            <FaBold />
           </button>
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleItalic().run()}
             className={editor?.isActive('italic') ? 'is-active' : ''}
             title="Cursiva"
           >
-            <i className="fas fa-italic"></i>
+            <FaItalic />
           </button>
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleCode().run()}
             className={editor?.isActive('code') ? 'is-active' : ''}
             title="Código"
           >
-            <i className="fas fa-code"></i>
+            <FaCode />
           </button>
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
             className={editor?.isActive('heading', { level: 2 }) ? 'is-active' : ''}
             title="Encabezado"
           >
-            <i className="fas fa-heading"></i>
+            <FaHeading />
           </button>
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
             className={editor?.isActive('bulletList') ? 'is-active' : ''}
             title="Lista"
           >
-            <i className="fas fa-list-ul"></i>
+            <FaListUl />
           </button>
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
             className={editor?.isActive('orderedList') ? 'is-active' : ''}
             title="Lista numerada"
           >
-            <i className="fas fa-list-ol"></i>
+            <FaListOl />
           </button>
           <button
+            type="button"
             onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
             className={editor?.isActive('codeBlock') ? 'is-active' : ''}
             title="Bloque de código"
           >
-            <i className="fas fa-file-code"></i>
+            <FaFileCode />
           </button>
           <button
+            type="button"
             onClick={() => {
               const url = window.prompt('URL del enlace');
               if (url) {
@@ -222,7 +232,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             className={editor?.isActive('link') ? 'is-active' : ''}
             title="Enlace"
           >
-            <i className="fas fa-link"></i>
+            <FaLink />
           </button>
         </div>
       )}

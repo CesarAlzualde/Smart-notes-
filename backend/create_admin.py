@@ -1,9 +1,14 @@
 import sys
+from getpass import getpass
 from app import create_app
-from app.models import db, User
+from app.extensions import db
+from app.models import User
 
 def main():
     """Crea un usuario administrador forzosamente."""
+    password = getpass("Contraseña para admin@example.com: ")
+    if len(password) < 8:
+        sys.exit("La contraseña debe tener al menos 8 caracteres")
     app = create_app()
     
     with app.app_context():
@@ -14,7 +19,7 @@ def main():
         
         if user:
             print("Usuario admin@example.com ya existe, actualizando contraseña...")
-            user.set_password('admin123')
+            user.set_password(password)
         else:
             print("Creando nuevo usuario admin...")
             user = User(
@@ -23,7 +28,7 @@ def main():
                 email="admin@example.com",
                 role="admin"
             )
-            user.set_password('admin123')
+            user.set_password(password)
             db.session.add(user)
         
         try:

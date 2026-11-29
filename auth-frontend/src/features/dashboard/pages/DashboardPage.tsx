@@ -65,8 +65,8 @@ const DashboardPage: React.FC = () => {
 
       setStats({
         totalNotes: notesStats.total || 0,
-        totalTags: tagsStats.total || 0,
-        totalTopics: notesStats.topics_count || 0,
+        totalTags: tagsStats.total_tags || 0,
+        totalTopics: Object.keys(notesStats.by_topic || {}).length,
         totalImages: filesStats.total || 0
       });
     } catch (error) {

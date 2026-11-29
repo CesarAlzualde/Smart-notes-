@@ -24,7 +24,7 @@ const AppLayout: React.FC = () => {
       try {
         setIsLoading(true);
         const response = await tagsApi.getPopularTags(10);
-        setTags(response.tags || []);
+        setTags(Array.isArray(response) ? response : response.tags || []);
       } catch (error) {
         console.error('Error al cargar etiquetas:', error);
       } finally {

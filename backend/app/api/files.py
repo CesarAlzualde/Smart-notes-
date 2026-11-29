@@ -7,6 +7,7 @@ from flask import Blueprint, request, jsonify, current_app, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity
 import logging
 import os
+from collections import Counter
 from werkzeug.utils import secure_filename
 from ..extensions import db
 from ..models.file import File
@@ -534,25 +535,10 @@ def get_files_statistics():
             else:
                 mimetype_dict['Otros'] = count
         
-        # Estadísticas por mes - usando to_char para PostgreSQL en lugar de date_format (MySQL)
-        try:
-            # Para PostgreSQL
-            month_stats = db.session.query(
-                db.func.to_char(File.uploaded_at, 'YYYY-MM').label('month'),
-                db.func.count(File.id).label('count')
-            ).filter_by(user_id=user_id).group_by('month').order_by('month').all()
-        except Exception as e:
-            logging.error(f"Error con func.to_char en files: {e}")
-            # Si falla, usar una forma alternativa compatible
-            from sqlalchemy.sql.expression import extract
-            month_stats = db.session.query(
-                (extract('year', File.uploaded_at).cast(db.String) + '-' + 
-                 extract('month', File.uploaded_at).cast(db.String).concat('00').substr(1,2)
-                ).label('month'),
-                db.func.count(File.id).label('count')
-            ).filter_by(user_id=user_id).group_by('month').order_by('month').all()
-        
-        monthly_list = [{'month': month, 'count': count} for month, count in month_stats]
+        # Estadísticas por mes, agrupadas en Python para no depender del motor de BD
+        dates = db.session.query(File.uploaded_at).filter(File.user_id == user_id).all()
+        months = Counter(date.strftime('%Y-%m') for (date,) in dates if date)
+        monthly_list = [{'month': month, 'count': count} for month, count in sorted(months.items())]
         
         return jsonify({
             'total': total_files,

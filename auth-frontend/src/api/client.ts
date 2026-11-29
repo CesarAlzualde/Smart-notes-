@@ -38,8 +38,8 @@ const isPublicRoute = (url: string | undefined): boolean => {
   const publicRoutes = [
     '/api/auth/login', 
     '/api/auth/register', 
-    '/api/auth/reset-password', 
-    '/api/auth/forgot-password',
+    '/api/auth/reset-password-answer', 
+    '/api/auth/get-security-question',
     '/api/health'
   ];
   return publicRoutes.some(route => url.includes(route));
@@ -97,7 +97,7 @@ apiClient.interceptors.response.use(
     });
     
     // Rutas de autenticación que deberían manejar sus propios errores 401
-    const authRoutes = ['/api/auth/login', '/api/auth/register', '/api/auth/reset-password', '/api/auth/forgot-password'];
+    const authRoutes = ['/api/auth/login', '/api/auth/register', '/api/auth/reset-password-answer', '/api/auth/get-security-question'];
     
     // Extraer la URL de la petición para verificar si es una ruta de autenticación
     const requestPath = originalRequest?.url?.replace(originalRequest.baseURL || '', '');

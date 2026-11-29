@@ -4,7 +4,11 @@ Servicio para análisis de texto: clasificación de tópicos y generación de em
 
 import logging
 import torch
-import spacy
+
+try:
+    import spacy
+except ImportError:  # sin spaCy no hay extracción de palabras clave
+    spacy = None
 from collections import Counter
 from transformers import pipeline, AutoTokenizer, AutoModelForSequenceClassification
 
@@ -127,6 +131,9 @@ class NlpAnalyser:
 
     def _load_spacy_model(self):
         """Carga el modelo de spaCy para NLP."""
+        if spacy is None:
+            logging.warning("spaCy no está instalado: sin extracción de palabras clave.")
+            return
         try:
             logging.info("Cargando modelo de spaCy para extracción de palabras clave...")
             self.nlp = spacy.load('es_core_news_sm')

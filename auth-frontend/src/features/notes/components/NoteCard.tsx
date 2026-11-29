@@ -12,7 +12,7 @@ export interface NoteCardProps {
   user_id?: number;
   main_topic?: string;
   source_type?: string;
-  tags?: { id: number; name: string }[];
+  tags?: (string | { id: number; name: string })[];
   thumbnail_url?: string;
   onDelete?: (id: number) => void;
 }
@@ -154,14 +154,15 @@ const NoteCard: React.FC<NoteCardComponentProps> = ({
           </div>
           
           <div className="note-tags">
-            {note.tags?.map(tag => (
-              <span 
-                key={tag.id}
-                className="tag-badge"
-              >
-                {tag.name}
-              </span>
-            ))}
+            {/* El backend envía las etiquetas como texto; se aceptan también objetos */}
+            {note.tags?.map(tag => {
+              const name = typeof tag === 'string' ? tag : tag.name;
+              return (
+                <span key={name} className="tag-badge">
+                  {name}
+                </span>
+              );
+            })}
           </div>
         </div>
       </Link>

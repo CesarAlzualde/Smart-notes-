@@ -9,10 +9,10 @@ from flask_jwt_extended import (
     jwt_required, get_jwt_identity, decode_token
 )
 import logging
+import time
 from datetime import datetime, timedelta
 from ..extensions import db
 from ..models.user import User
-from .helpers import generate_recovery_code
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -70,8 +70,6 @@ def login():
             additional_claims=additional_claims
         )
         
-        # Log para diagnóstico
-        logger.info(f"Token JWT generado: {access_token[:20]}...")
         
         # Crear refresh_token con la configuración global (30 días)
         refresh_token = create_refresh_token(identity=str(user.id))
@@ -215,130 +213,100 @@ def refresh():
         return jsonify({"error": "Error al renovar el token: " + str(e)}), 500
 
 
-@auth_bp.route('/forgot-password', methods=['POST'])
-def forgot_password():
-    """Inicia el proceso de recuperación de contraseña."""
+# --- Recuperación de contraseña mediante pregunta de seguridad ---
+# No hay envío de correos, así que nunca se devuelven códigos de recuperación al
+# cliente: la única prueba de identidad es la respuesta de seguridad.
+
+MAX_FAILED_ATTEMPTS = 5
+LOCKOUT_SECONDS = 15 * 60
+# Intentos fallidos por usuario: {username: (cantidad, momento_del_primer_fallo)}.
+# Vive en memoria; con varios procesos habría que moverlo a Redis.
+_failed_attempts = {}
+
+# Pregunta que se muestra si el usuario no existe o no configuró ninguna,
+# para no revelar qué cuentas existen.
+DECOY_QUESTION = '¿En qué ciudad naciste?'
+
+
+def _is_locked(key):
+    count, since = _failed_attempts.get(key, (0, 0.0))
+    if count and time.monotonic() - since > LOCKOUT_SECONDS:
+        _failed_attempts.pop(key, None)
+        return False
+    return count >= MAX_FAILED_ATTEMPTS
+
+
+def _register_failure(key):
+    count, since = _failed_attempts.get(key, (0, time.monotonic()))
+    _failed_attempts[key] = (count + 1, since)
+
+
+@auth_bp.route('/get-security-question', methods=['GET'])
+def get_security_question():
+    """Devuelve la pregunta de seguridad asociada a un nombre de usuario."""
+    username = (request.args.get('username') or '').strip()
+    if not username:
+        return jsonify({"error": "Se requiere el nombre de usuario"}), 400
+
+    user = User.query.filter_by(username=username).first()
+    question = user.security_question if user and user.security_question else DECOY_QUESTION
+    return jsonify({"security_question": question}), 200
+
+
+@auth_bp.route('/security-question', methods=['POST'])
+@jwt_required()
+def set_security_question():
+    """Configura la pregunta de seguridad del usuario autenticado."""
+    data = request.get_json(silent=True) or {}
+    question = str(data.get('question') or '').strip()
+    answer = str(data.get('answer') or '').strip()
+    if not question or len(answer) < 3:
+        return jsonify({"error": "Se requiere una pregunta y una respuesta de al menos 3 caracteres"}), 400
+
+    user = db.session.get(User, int(get_jwt_identity()))
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    user.security_question = question
+    user.set_security_answer(answer)
+    db.session.commit()
+    return jsonify({"message": "Pregunta de seguridad configurada", "user": user.to_dict()}), 200
+
+
+@auth_bp.route('/reset-password-answer', methods=['POST'])
+def reset_password_with_answer():
+    """Restablece la contraseña si la respuesta de seguridad es correcta."""
+    data = request.get_json(silent=True) or {}
+    username = str(data.get('username') or '').strip()
+    answer = str(data.get('answer') or '')
+    new_password = str(data.get('new_password') or '')
+
+    if not username or not answer or not new_password:
+        return jsonify({"error": "Se requiere usuario, respuesta y nueva contraseña"}), 400
+    if len(new_password) < 8:
+        return jsonify({"error": "La contraseña debe tener al menos 8 caracteres"}), 400
+
+    key = username.lower()
+    if _is_locked(key):
+        return jsonify({"error": "Demasiados intentos. Vuelve a probar más tarde"}), 429
+
+    user = User.query.filter_by(username=username).first()
+    if not user or not user.is_active or not user.verify_security_answer(answer):
+        _register_failure(key)
+        return jsonify({"error": "Usuario o respuesta incorrectos"}), 401
+
     try:
-        data = request.json
-        
-        if not data or not data.get('email'):
-            return jsonify({"error": "Se requiere email"}), 400
-            
-        user = User.query.filter_by(email=data['email']).first()
-        
-        if not user:
-            # Por seguridad, no revelamos que el email no existe
-            return jsonify({
-                "message": "Si el email está registrado, se enviará un código de recuperación"
-            }), 200
-            
-        # Generar código de recuperación
-        recovery_code = generate_recovery_code()
-        user.recovery_code = recovery_code
-        from datetime import datetime, timedelta
-        user.recovery_code_expires = datetime.utcnow() + timedelta(hours=1)
-        db.session.commit()
-        
-        # En producción, enviar email con el código
-        # Para desarrollo, simplemente devolvemos el código
-        
-        # Si hay pregunta de seguridad, devolverla para que el usuario responda
-        security_question = user.security_question if user.security_question else None
-        
-        return jsonify({
-            "message": "Se ha enviado un código de recuperación al email",
-            "security_question": security_question,
-            "recovery_code": recovery_code,  # Solo para desarrollo, eliminar en producción
-            "email": data['email']
-        }), 200
-        
-    except Exception as e:
-        db.session.rollback()
-        logging.error(f"Error en recuperación de contraseña: {e}")
-        return jsonify({"error": str(e)}), 500
-
-
-@auth_bp.route('/check-security-answer', methods=['POST'])
-def check_security_answer():
-    """Verifica la respuesta a la pregunta de seguridad."""
-    try:
-        data = request.json
-        
-        if not data or not data.get('email') or not data.get('security_answer'):
-            return jsonify({"error": "Se requiere email y respuesta de seguridad"}), 400
-            
-        user = User.query.filter_by(email=data['email']).first()
-        
-        if not user:
-            return jsonify({"error": "Usuario no encontrado"}), 404
-            
-        if not user.security_question or not user.security_answer_hash:
-            return jsonify({"error": "Este usuario no tiene pregunta de seguridad configurada"}), 400
-            
-        # Verificar respuesta
-        if not user.check_security_answer(data['security_answer']):
-            return jsonify({"error": "Respuesta de seguridad incorrecta"}), 401
-            
-        # Si la respuesta es correcta, generar un código de recuperación
-        recovery_code = generate_recovery_code()
-        user.recovery_code = recovery_code
-        from datetime import datetime, timedelta
-        user.recovery_code_expires = datetime.utcnow() + timedelta(hours=1)
-        db.session.commit()
-        
-        return jsonify({
-            "message": "Respuesta correcta",
-            "recovery_code": recovery_code,  # Solo para desarrollo
-            "email": data['email']
-        }), 200
-        
-    except Exception as e:
-        db.session.rollback()
-        logging.error(f"Error al verificar respuesta de seguridad: {e}")
-        return jsonify({"error": str(e)}), 500
-
-
-@auth_bp.route('/reset-password', methods=['POST'])
-def reset_password():
-    """Restablece la contraseña usando el código de recuperación."""
-    try:
-        data = request.json
-        
-        if not data or not data.get('email') or not data.get('recovery_code') or not data.get('new_password'):
-            return jsonify({
-                "error": "Se requiere email, código de recuperación y nueva contraseña"
-            }), 400
-            
-        user = User.query.filter_by(email=data['email']).first()
-        
-        if not user:
-            return jsonify({"error": "Usuario no encontrado"}), 404
-            
-        # Verificar código de recuperación
-        if not user.recovery_code or user.recovery_code != data['recovery_code']:
-            return jsonify({"error": "Código de recuperación inválido"}), 401
-            
-        # Verificar que el código no haya expirado
-        from datetime import datetime
-        if not user.recovery_code_expires or user.recovery_code_expires < datetime.utcnow():
-            return jsonify({"error": "El código de recuperación ha expirado"}), 401
-            
-        # Actualizar contraseña
-        user.set_password(data['new_password'])
-        
-        # Limpiar código de recuperación
+        user.set_password(new_password)
         user.recovery_code = None
-        user.recovery_code_expires = None
+        user.recovery_code_expiry = None
         db.session.commit()
-        
-        return jsonify({
-            "message": "Contraseña restablecida correctamente"
-        }), 200
-        
     except Exception as e:
         db.session.rollback()
-        logging.error(f"Error al restablecer contraseña: {e}")
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Error al restablecer contraseña: {e}")
+        return jsonify({"error": "No se pudo restablecer la contraseña"}), 500
+
+    _failed_attempts.pop(key, None)
+    return jsonify({"message": "Contraseña restablecida correctamente"}), 200
 
 
 @auth_bp.route('/logout', methods=['POST'])

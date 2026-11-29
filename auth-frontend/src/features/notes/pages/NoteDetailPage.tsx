@@ -42,7 +42,7 @@ const NoteDetailPage: React.FC = () => {
           notesApi.getTopics()
         ]);
 
-        setTags(tagsResponse.items || []);
+        setTags(Array.isArray(tagsResponse) ? tagsResponse : tagsResponse.items || []);
         setTopics(topicsResponse.items || []);
 
         if (id && id !== 'new') {

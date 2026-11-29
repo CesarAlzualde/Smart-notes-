@@ -309,3 +309,10 @@
 .similarity-score {
   color: #1e293b !important; /* slate-800 */
 }
+
+/* Evita que el texto de los botones se corte */
+.note-actions .action-button {
+  width: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

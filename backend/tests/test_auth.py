@@ -110,3 +110,40 @@ def test_refresh_token(client, test_user):
     assert response.status_code == 200
     data = json.loads(response.data)
     assert 'access_token' in data
+
+
+def test_password_recovery_with_security_answer(client, auth_token):
+    """La contraseña solo cambia con la respuesta de seguridad correcta."""
+    response = client.post('/api/auth/security-question',
+        json={'question': '¿Color favorito?', 'answer': 'Azul'},
+        headers={'Authorization': f'Bearer {auth_token}'})
+    assert response.status_code == 200
+
+    response = client.get('/api/auth/get-security-question?username=testuser')
+    assert response.get_json() == {'security_question': '¿Color favorito?'}
+
+    payload = {'username': 'testuser', 'answer': 'rojo', 'new_password': 'NuevaClave123'}
+    assert client.post('/api/auth/reset-password-answer', json=payload).status_code == 401
+
+    payload['answer'] = ' azul '
+    assert client.post('/api/auth/reset-password-answer', json=payload).status_code == 200
+    response = client.post('/api/auth/login',
+        json={'email': 'test@example.com', 'password': 'NuevaClave123'})
+    assert response.status_code == 200
+
+
+def test_password_recovery_locks_after_failures(client):
+    """Tras varios fallos se bloquean los intentos."""
+    assert client.get('/api/auth/get-security-question?username=nadie').status_code == 200
+    payload = {'username': 'bloqueado', 'answer': 'x', 'new_password': 'NuevaClave123'}
+    codes = [client.post('/api/auth/reset-password-answer', json=payload).status_code
+             for _ in range(6)]
+    assert codes == [401] * 5 + [429]
+
+
+def test_recovery_code_endpoints_removed(client):
+    """Ya no existe ningún endpoint que entregue códigos de recuperación."""
+    for url in ('/api/auth/forgot-password', '/api/auth/check-security-answer'):
+        response = client.post(url, json={'email': 'test@example.com'})
+        assert 'recovery_code' not in response.get_data(as_text=True)
+        assert response.status_code in (404, 405)

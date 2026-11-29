@@ -47,3 +47,10 @@ google-cloud-vision>=3.0.0
 
 # Protocol Buffers - versión compatible con TensorFlow
 protobuf>=3.20.3,<6.0.0
+
+# NLP y procesado de texto
+beautifulsoup4
+nltk==3.9.1
+spacy==3.7.2
+textstat==0.7.3
+# Modelo de spaCy: python -m spacy download es_core_news_sm

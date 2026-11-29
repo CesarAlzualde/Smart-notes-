@@ -39,7 +39,7 @@ if 'SECRET_KEY' not in os.environ:
     os.environ['SECRET_KEY'] = 'apuntes-desarrollo-local'
     
 if 'JWT_SECRET_KEY' not in os.environ:
-    os.environ['JWT_SECRET_KEY'] = 'jwt-secret-apuntes-local'
+    os.environ['JWT_SECRET_KEY'] = __import__('secrets').token_hex(32)
 
 if 'UPLOAD_FOLDER' not in os.environ:
     os.environ['UPLOAD_FOLDER'] = os.path.join(data_dir, 'uploads')
@@ -56,4 +56,4 @@ app = create_app()
 
 if __name__ == '__main__':
     logger.info("Iniciando servidor Flask...")
-    app.run(host='0.0.0.0', port=5000)
+    app.run(host='127.0.0.1', port=5000)

@@ -8,6 +8,7 @@ from .extensions import db, cache
 from dotenv import load_dotenv
 from .cli import register_commands
 import os
+import secrets
 
 def create_app(test_config=None):
     """
@@ -34,8 +35,8 @@ def create_app(test_config=None):
     
     # Configuración base por defecto
     app.config.from_mapping(
-        SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-secret-key'),
-        JWT_SECRET_KEY=os.environ.get('JWT_SECRET_KEY', 'apuntes-app-jwt-secret-key-fixed'),
+        SECRET_KEY=os.environ.get('SECRET_KEY'),
+        JWT_SECRET_KEY=os.environ.get('JWT_SECRET_KEY'),
         JWT_ACCESS_TOKEN_EXPIRES=3600,  # 1 hora
         JWT_REFRESH_TOKEN_EXPIRES=2592000,  # 30 días
         JWT_ERROR_MESSAGE_KEY='error',
@@ -48,6 +49,15 @@ def create_app(test_config=None):
     if test_config is not None:
         app.config.update(test_config)
     
+    # Sin claves por defecto: en producción son obligatorias; en desarrollo se
+    # generan al azar (las sesiones se invalidan al reiniciar el servidor).
+    for key in ('SECRET_KEY', 'JWT_SECRET_KEY'):
+        if not app.config.get(key):
+            if os.environ.get('FLASK_ENV') == 'production':
+                raise RuntimeError(f'Falta la variable de entorno obligatoria {key}')
+            app.config[key] = secrets.token_hex(32)
+            print(f'Advertencia: {key} no definida; se usa una clave temporal aleatoria')
+
     # Habilitar CORS con manejo de credenciales
     CORS(app, supports_credentials=True)
     

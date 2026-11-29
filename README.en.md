@@ -4,6 +4,16 @@ An advanced note management system featuring OCR, text analysis, and knowledge g
 
 ---
 
+## 🎬 Demo
+
+![Smart Notes walkthrough](docs/demo/smart-notes-demo.gif)
+
+▶️ [Watch the full MP4 video (1:49)](docs/demo/smart-notes-demo.mp4) · More screenshots in the [Spanish README](README.md).
+
+> All data shown in the demo is sample data. The demo covers the features that do not depend on external services: OCR needs Tesseract or Google Cloud Vision, AI summaries and classification download Hugging Face models (several GB of disk and plenty of RAM), and concept maps use Neo4j.
+
+---
+
 ## 🚀 Features
 
 - 🔐 **Secure Authentication:** JWT (JSON Web Tokens) for user authentication.
